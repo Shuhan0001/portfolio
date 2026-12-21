@@ -46,7 +46,7 @@
       catch (_) { return false; }
       renderer.setClearColor(0,0); renderer.outputColorSpace = T.SRGBColorSpace;
       layer = document.createElement('div'); layer.className = 'david-journey'; layer.setAttribute('aria-hidden','true');
-      layer.append(renderer.domElement); document.body.append(layer); scene = new T.Scene();
+      layer.hidden = true; layer.append(renderer.domElement); document.body.append(layer); scene = new T.Scene();
       renderer.domElement.addEventListener('webglcontextlost', event => { event.preventDefault(); restore(); });
     }
     releasePieces(); snapshot = source; camera = source.camera;
@@ -90,6 +90,7 @@
     lastSourceWidth = innerWidth; return true;
   }
   function restore() {
+    if (!layer || layer.hidden) return;
     host.style.removeProperty('visibility');
     host.querySelector('canvas')?.style.removeProperty('opacity');
     const destination = window.portfolioDavidDestination?.read();
@@ -173,6 +174,23 @@
     if (merge > 0) schedule();
   }
   function schedule() { if (!frame && !disposed) frame = requestAnimationFrame(draw); }
+  function prepareEntrance() {
+    if (disposed || reduced.matches || document.hidden || snapshot || !host.classList.contains('is-ready')) return;
+    if (!setup()) return;
+    // Upload meshes and compile the actual materials before the visible handoff.
+    renderer.setSize(1,1,false);
+    width = height = 0;
+    renderer.render(scene,camera);
+  }
+  function queuePreparation() {
+    if (window.requestIdleCallback) window.requestIdleCallback(prepareEntrance);
+    else setTimeout(prepareEntrance,100);
+  }
+  const readyObserver = new MutationObserver(() => {
+    if (host.classList.contains('is-ready')) { readyObserver.disconnect(); queuePreparation(); }
+  });
+  if (host.classList.contains('is-ready')) queuePreparation();
+  else readyObserver.observe(host,{attributes:true,attributeFilter:['class']});
   addEventListener('scroll',schedule,{passive:true}); addEventListener('resize',() => { snapshot = null; schedule(); },{passive:true});
   addEventListener('david:progress',schedule);
   reduced.addEventListener('change',schedule);
@@ -181,7 +199,7 @@
   addEventListener('pagehide',event => {
     cancelAnimationFrame(frame); frame = 0; restore();
     if (event.persisted) return;
-    disposed = true; if (scene) releasePieces(); renderer?.dispose(); layer?.remove();
+    disposed = true; readyObserver.disconnect(); if (scene) releasePieces(); renderer?.dispose(); layer?.remove();
   });
   schedule();
 })();

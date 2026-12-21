@@ -89,7 +89,7 @@ window.setupIndexTransitions = function setupIndexTransitions({ lenis, heroSecti
             // Cancel its ordinary upward travel during the handoff, so it
             // stays in the viewing corridor while growing to reading size.
             // It then returns to ordinary document flow without a second pin.
-            const introStart = .84;
+            const introStart = .81;
             const introTravel = () => phaseDistance(1) - phaseDistance(introStart);
             const handoff = gsap.timeline({
                 scrollTrigger: {
@@ -102,10 +102,10 @@ window.setupIndexTransitions = function setupIndexTransitions({ lenis, heroSecti
             handoff.fromTo(surfaces[0], { y: () => -introTravel() }, {
                 y: 0, ease: 'none', duration: 1
             }, 0).fromTo(surfaces[0], {
-                scale: mobile ? .88 : .8, opacity: 0, transformOrigin: '50% 50%'
+                scale: mobile ? .96 : .93, opacity: 0, transformOrigin: '50% 50%'
             }, {
-                scale: 1, opacity: 1, ease: 'power2.out', duration: .92
-            }, .08).fromTo(html, { '--chapter-stream-gain': 1 }, {
+                scale: 1, opacity: 1, ease: 'sine.inOut', duration: 1
+            }, 0).fromTo(html, { '--chapter-stream-gain': 1 }, {
                 '--chapter-stream-gain': .4, ease: 'power2.inOut', duration: .9
             }, .1);
 

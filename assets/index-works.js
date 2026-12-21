@@ -79,7 +79,20 @@
             before ? track.prepend(fragment) : track.append(fragment);
         }
         copyGroups(true); copyGroups(false);
-        viewport.addEventListener('pointerleave',()=>{hovered=false;hoveredIndex=null;render(false);},{signal});
+        let edgeSpeed = 0;
+        function updateEdge(event) {
+            if (event.pointerType !== 'mouse') return;
+            const bounds = viewport.getBoundingClientRect();
+            const band = Math.min(110, bounds.width * .12);
+            if (!band) return;
+            const x = event.clientX - bounds.left;
+            const proximity = clamp(1 - Math.min(x, bounds.width - x) / band, 0, 1);
+            const direction = x < bounds.width / 2 ? 1 : -1;
+            edgeSpeed = direction * proximity * (52 + 360 * proximity);
+        }
+        viewport.addEventListener('pointerenter',updateEdge,{signal});
+        viewport.addEventListener('pointermove',updateEdge,{passive:true,signal});
+        viewport.addEventListener('pointerleave',()=>{edgeSpeed=0;hovered=false;hoveredIndex=null;render(false);},{signal});
         viewport.addEventListener('pointerover',event=>{
             const card=event.target.closest('.artifact-slice');
             if(card){hovered=true;hoveredIndex=Number(card.dataset.loopIndex);render(false);}
@@ -108,6 +121,9 @@
                     const t=clamp((time-seekMotion.start)/850,0,1);
                     railX=seekMotion.from+(seekMotion.to-seekMotion.from)*ease(t);
                     if(t===1)seekMotion=null;
+                    render(false);
+                } else if (visible && edgeSpeed) {
+                    railX += dt * edgeSpeed;
                     render(false);
                 } else if(visible && !reduced && !hovered && !featured.querySelector(':focus-visible')) {
                     railX+=dt*26;render(false);
@@ -204,7 +220,7 @@
                 const rect=card.getBoundingClientRect(),d=Math.abs(rect.left+rect.width/2-center);
                 if(d<delta){delta=d;nearest=Number(card.dataset.loopIndex);}
             });
-            select(hoveredIndex ?? nearest,allowMotion);
+            select(edgeSpeed ? nearest : hoveredIndex ?? nearest,allowMotion);
             featured.classList.toggle('is-scrolling',visible && (!reduced || hoveredIndex !== null));
             copies.forEach(group=>group.querySelectorAll('.artifact-slice').forEach(card=>{
                 card.classList.toggle('is-current',Number(card.dataset.loopIndex)===current);
